@@ -61,9 +61,9 @@ local function isDev(player: Player): boolean
 	return RunService:IsStudio() or player.UserId == game.CreatorId
 end
 
-local function onChat(player: Player, msg: string)
+local function onChat(player: Player, msg: string): boolean
 	if not isDev(player) or string.sub(msg, 1, 1) ~= "/" then
-		return
+		return false
 	end
 	local args = string.split(msg, " ")
 	local cmd = string.lower(args[1])
@@ -76,6 +76,19 @@ local function onChat(player: Player, msg: string)
 			else
 				S.Wake.DebugSet(v)
 			end
+		end
+	elseif cmd == "/wakeadd" then
+		local v = tonumber(args[2]) or 100
+		if S.Wake.Value() + v >= 1000 then
+			S.Wake.DebugSet(999)
+			S.Wake.Add(5)
+		else
+			S.Wake.DebugSet(S.Wake.Value() + v)
+		end
+	elseif cmd == "/giveall" then
+		local Res = require(game:GetService("ReplicatedStorage").Shared.Config.Resources)
+		for _, id in Res.Order do
+			S.Inventory.Give(player, id, tonumber(args[2]) or 100, "dev")
 		end
 	elseif cmd == "/event" and args[2] then
 		S.Events.Run(args[2])
@@ -90,8 +103,18 @@ local function onChat(player: Player, msg: string)
 			local y = if z.center.Y ~= 0 then z.center.Y + 10 else TerrainGen.HeightAt(z.center.X, z.center.Z) + 10
 			player.Character:PivotTo(CFrame.new(z.center.X, y, z.center.Z))
 		end
+	else
+		return false
 	end
+	return true
 end
+
+S.Net.Handle("Dev", { "string" }, function(player, command: string)
+	if not isDev(player) then
+		return { ok = false, err = "Developers only" }
+	end
+	return { ok = onChat(player, command) }
+end, 2, 4)
 
 Players.PlayerAdded:Connect(function(p)
 	p.Chatted:Connect(function(m)

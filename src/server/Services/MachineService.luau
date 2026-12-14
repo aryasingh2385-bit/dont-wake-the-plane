@@ -436,7 +436,7 @@ function MachineService.Start()
 		local ok, err = deploy(player, entry, socketId, false)
 		S.Data.Changed(player)
 		return { ok = ok, err = err }
-	end, 1, 3)
+	end, 1, 5)
 
 	S.Net.Handle("RecallMachine", { "number" }, function(player, uid: number)
 		local entry = findEntry(player, uid)
